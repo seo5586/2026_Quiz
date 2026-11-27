@@ -75,13 +75,12 @@ const mView=()=>hero(adm?(S.started?"칸을 누르면 모두의 화면에 문제
 
 function qView(q){
   if(edit)return eView();
-  const b=body(q),w=S.wrong[q.id]||[],sv=S.solved[q.id];
-  return `<div class="qwrap"><div class="strip">${Q.map(x=>`<span class="${x.id==q.id?"on":S.solved[x.id]?"dn":""}" ${adm?`data-a="open" data-id="${x.id}"`:""}>${esc(x.num)}</span>`).join("")}</div>
-<div class="qcard"><span class="pts">${esc(b.score||0)}점</span>
+  const b=body(q),w=S.wrong[q.id]||[],sv=S.solved[q.id],L=b.text.length;
+  return `<div class="qwrap"><div class="qcard"><span class="pts">${esc(b.score||0)}점</span>
 ${adm?`<div class="qa"><button data-a="editq">수정하기</button><button data-a="resetq">이 문제 초기화</button></div>`:""}
-<div class="qt">${esc(b.text)||'<span class="empty">문제가 아직 비어 있어요</span>'}</div>${b.img?`<img class="qi" src="${b.img}" alt="">`:""}</div>
+<div class="qt${L>140?" s3":L>60?" s2":""}">${esc(b.text)||'<span class="empty">문제가 아직 비어 있어요</span>'}</div>${b.img?`<img class="qi" src="${b.img}" alt="">`:""}</div>
 <ol class="ch">${b.choices.map((c,i)=>c.trim()?`<li><button data-k="${i}" class="${sv&&i==b.answer?"ok":w.includes(i)?"no":""}" ${adm?`data-a="pick" data-i="${i}"`:""}><em>${i+1}</em>${esc(c)}</button></li>`:"").join("")}</ol>
-${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${b.score||0}</button>`).join("")}</div>`:""}${scores()}</div>`;
+${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${b.score||0}</button>`).join("")}</div>`:""}</div>`;
 }
 
 const eView=()=>`<div class="qwrap edit"><label>문제 점수<input type="number" data-e="score" value="${edit.score}"></label>
@@ -159,7 +158,7 @@ document.addEventListener("change",async e=>{
   const el=e.target,k=el.dataset.e,f=el.dataset.f,i=+el.dataset.i;
   if(k=="ans")edit.answer=i;
   if(k=="img"&&el.files[0]){edit.img=await rz(el.files[0],700);draw(true)}
-  if(el.id=="cf"&&el.files[0]){cd.icon=await rz(el.files[0],120);$("#cp").src=cd.icon;$("#cp").hidden=false}
+  if(el.id=="cf"&&el.files[0]){cd.icon=await rz(el.files[0],160);$("#cp").src=cd.icon;$("#cp").hidden=false}
   if(f&&adm){const T=S.teams.map(x=>({...x}));T[i][f]=f=="score"?+el.value||0:el.value;upd({teams:T})}
 });
 
@@ -175,7 +174,7 @@ function stamp(ok){const d=document.createElement("div");d.className="stamp "+(o
 function boom(){
   if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   const c=document.createElement("canvas");c.className="fxc";c.width=innerWidth;c.height=innerHeight;document.body.append(c);
-  const g=c.getContext("2d"),col=["#6f55a8","#5d7a2e","#c4566a","#f5b400","#a58ee0"];
+  const g=c.getContext("2d"),col=["#8a5cf0","#4ccf84","#ff6b81","#ffc933","#b79cff"];
   const P=Array.from({length:160},(_,i)=>({x:i%2?innerWidth:0,y:innerHeight*.75,vx:(i%2?-1:1)*(4+Math.random()*10),vy:-8-Math.random()*14,s:6+Math.random()*7,r:Math.random()*6,c:col[Math.random()*5|0]}));
   let f=0;(function t(){g.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;p.vx*=.99;p.r+=.2;g.fillStyle=p.c;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()});++f<170?requestAnimationFrame(t):c.remove()})();
 }
