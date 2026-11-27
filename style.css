@@ -74,14 +74,14 @@ main{max-width:1040px;margin:auto;padding:12px 24px 64px}
 .award{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 0 6px;font-weight:800;color:var(--mut)}
 .edit .ch{grid-template-columns:1fr}
 .edit label,.box label{display:block;text-align:left;font-weight:800;margin:12px 0}
-.edit input:not([type=radio]),.edit textarea,.box input{display:block;width:100%;border:0;border-radius:14px;padding:10px 14px;background:#fff;margin-top:4px;box-shadow:inset 0 0 0 2px var(--lav2)}
+.edit input:not([type=radio]),.edit textarea,.box input,.box textarea{display:block;width:100%;border:0;border-radius:14px;padding:10px 14px;background:#fff;margin-top:4px;box-shadow:inset 0 0 0 2px var(--lav2)}
 .er{display:flex;gap:8px;align-items:center}
 .er input[type=radio]{width:22px;height:22px;accent-color:var(--oks);flex:none;margin:0}
 .er .x{width:24px;height:24px;padding:0;border-radius:50%;font-size:11px;line-height:1;flex:none;border:0;background:#fff;color:var(--mut);box-shadow:0 2px 0 var(--lav2)}
 .imgrow{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .imgrow .btn{display:inline-block;margin:0}
 .ov{position:fixed;inset:0;background:#2a1650aa;display:grid;place-items:center;z-index:30;padding:20px}
-.box{background:var(--bg);border-radius:28px;padding:22px;width:min(380px,100%);max-height:90vh;overflow:auto}
+.box{background:var(--bg);border-radius:28px;padding:22px;width:min(460px,100%);max-height:90vh;overflow:auto}
 .box h3{margin:0 0 8px;font:24px var(--jua)}.box img{max-width:100%;max-height:120px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:99px;z-index:60;font-weight:700}
 #toast[hidden]{display:none}
@@ -89,3 +89,6 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:20px}
 .adm{background:none;border:0;color:inherit;text-decoration:underline;font-size:13px}
 @media (max-width:600px){.ch{grid-template-columns:1fr}.teams{gap:8px}.sc button{display:none}main{padding:8px 14px 48px}.board{padding:14px}.hero{border-radius:28px}}
 @media (prefers-reduced-motion:reduce){.hit,.pop,.blink,.rev .cell{animation:none}}
+.exp{background:#fff;border-radius:24px;padding:18px 22px;margin:0 0 22px;box-shadow:0 5px 0 var(--lav2);white-space:pre-wrap;overflow-wrap:anywhere}
+.exp b{display:block;color:var(--pu);font:18px var(--jua);margin-bottom:4px}
+.box small{display:block;color:var(--mut);margin:6px 0}

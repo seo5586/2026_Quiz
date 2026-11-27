@@ -15,7 +15,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const upd=o=>updateDoc(SR,o);
 let S=null,Q=null,B=null,adm=false,edit=null,cd=null,A,auth,AP,qun,bun,bid;
 const curQ=()=>S.current&&Q?.find(x=>x.id==S.current);
-const body=q=>({score:0,text:"",img:"",choices:[],answer:-1,...q,...B});
+const body=q=>({score:0,text:"",img:"",choices:[],answer:-1,explain:"",...q,...B});
 const LD='<div class="wait">불러오는 중…</div>';
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)};
@@ -55,7 +55,7 @@ async function init(){
 
 function draw(force){
   if(edit&&!force)return;
-  $("#adm").innerHTML=adm?`<div class="admbar"><b>관리자 모드</b>${S?.started?'<button data-a="stop">대기 화면으로</button>':'<button data-a="start">게임 시작</button>'}<button data-a="title">제목 수정</button><button data-a="reset">전체 초기화</button></div>`:"";
+  $("#adm").innerHTML=adm?`<div class="admbar"><b>관리자 모드</b>${S?.started?'<button data-a="stop">대기 화면으로</button>':'<button data-a="start">게임 시작</button>'}<button data-a="imp">문제 일괄 입력</button><button data-a="exp">문제 내보내기</button><button data-a="title">제목 수정</button><button data-a="reset">전체 초기화</button></div>`:"";
   $("#admbtn").textContent=adm?"로그아웃":"관리자";
   if(!S)return;
   const wait=!S.started&&!adm;
@@ -80,7 +80,7 @@ function qView(q){
 ${adm?`<div class="qa"><button data-a="editq">수정하기</button><button data-a="resetq">이 문제 초기화</button></div>`:""}
 <div class="qt${L>140?" s3":L>60?" s2":""}">${esc(b.text)||'<span class="empty">문제가 아직 비어 있어요</span>'}</div>${b.img?`<img class="qi" src="${b.img}" alt="">`:""}</div>
 <ol class="ch">${b.choices.map((c,i)=>c.trim()?`<li><button data-k="${i}" class="${sv&&i==b.answer?"ok":w.includes(i)?"no":""}" ${adm?`data-a="pick" data-i="${i}"`:""}><em>${i+1}</em>${esc(c)}</button></li>`:"").join("")}</ol>
-${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${b.score||0}</button>`).join("")}</div>`:""}</div>`;
+${sv&&b.explain?`<div class="exp"><b>해설</b>${esc(b.explain)}</div>`:""}${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${b.score||0}</button>`).join("")}</div>`:""}</div>`;
 }
 
 const eView=()=>`<div class="qwrap edit"><label>문제 점수<input type="number" data-e="score" value="${edit.score}"></label>
@@ -88,7 +88,9 @@ const eView=()=>`<div class="qwrap edit"><label>문제 점수<input type="number
 <div class="imgrow">${edit.img?`<img class="qi" src="${edit.img}" alt=""><button data-a="rmimg">사진 삭제</button>`:""}<label class="btn">사진 ${edit.img?"변경":"추가"}<input type="file" accept="image/*" data-e="img" hidden></label></div>
 <p style="margin:14px 0 0;font-weight:700">선택지 <small style="font-weight:400">(왼쪽 라디오 = 정답)</small></p>
 <ol class="ch">${edit.choices.map((c,i)=>`<li class="er"><input type="radio" name="ans" data-e="ans" data-i="${i}" ${edit.answer==i?"checked":""} aria-label="정답"><input data-e="ch" data-i="${i}" value="${esc(c)}" placeholder="선택지 ${i+1}"><button class="x" data-a="delch" data-i="${i}" aria-label="삭제">✕</button></li>`).join("")}</ol>
-<div class="qa"><button data-a="addch">선택지 추가</button><button class="pri" data-a="saveq">저장</button><button data-a="cancel">취소</button></div></div>`;
+<div class="qa"><button data-a="addch">선택지 추가</button></div>
+<label>해설 <small>(정답이 공개되면 선택지 아래에 나와요)</small><textarea data-e="explain" rows="3">${esc(edit.explain)}</textarea></label>
+<div class="qa"><button class="pri" data-a="saveq">저장</button><button data-a="cancel">취소</button></div></div>`;
 
 function cellModal(id){
   const q=id&&Q.find(x=>x.id==id);
@@ -100,6 +102,47 @@ function cellModal(id){
 <div class="qa"><button data-a="rmicon">아이콘 제거</button><button class="pri" data-a="savec">저장</button><button data-a="close">닫기</button></div>`);
 }
 const loginModal=()=>{modal(`<h3>관리자 로그인</h3><label>비밀번호<input id="lp" type="password" autocomplete="current-password"></label><div class="qa"><button class="pri" data-a="login">입장</button><button data-a="close">닫기</button></div>`);$("#lp").focus()};
+const IMPFMT="#1 100\n문제 내용 (여러 줄 가능)\n- 선택지 하나\n- 정답 선택지 *\n- 선택지 셋\n- 선택지 넷\n해설: 생략해도 돼요\n\n#2\n다음 문제...";
+const impModal=()=>modal(`<h3>문제 일괄 입력</h3><label>.txt 파일 선택 (UTF-8)<input id="impf" type="file" accept=".txt,text/plain"></label><label>또는 여기에 붙여넣기<textarea id="impt" rows="9" placeholder="${IMPFMT}"></textarea></label><small>문제는 <b>#번호 [점수]</b> 줄로 시작해요. 선택지는 -, 1), ① 로 시작하고, 정답 뒤에 *를 붙이거나 '정답: 2' 줄을 쓰세요. '해설:'은 생략해도 돼요.</small><div class="qa"><button class="pri" data-a="doimp">불러오기</button><button data-a="close">닫기</button></div>`);
+function parseQ(t){
+  return t.split(/^\s*#(?=\d)/m).slice(1).map(blk=>{
+    const L=blk.split("\n"),h=L.shift().trim().match(/^(\d+)\s*(\d+)?/);if(!h)return null;
+    const tx=[],ch=[];let an=-1,ex=null,m;
+    for(const raw of L){
+      const l=raw.trim();if(!l)continue;
+      if(m=l.match(/^해설\s*[:：]\s*(.*)/)){ex=[m[1]];continue}
+      if(m=l.match(/^정답\s*[:：]\s*(\d+)/)){an=m[1]-1;continue}
+      if(ex){ex.push(l);continue}
+      if(m=l.match(/^(?:[-•]|\d+[.)]|[①-⑩])\s*(.+)$/)){let c=m[1];if(/\*\s*$/.test(c)){c=c.replace(/\s*\*\s*$/,"");an=ch.length}ch.push(c.trim())}
+      else if(!ch.length)tx.push(l);
+    }
+    const r={num:+h[1],text:tx.join("\n"),choices:ch,answer:an,explain:ex?ex.join("\n").trim():""};
+    if(h[2])r.score=+h[2];return r;
+  });
+}
+async function doExport(){
+  const bs={};(await getDocs(collection(db,"qbody"))).forEach(d=>bs[d.id]=d.data());
+  const out=Q.map(q=>{
+    const b={score:0,text:"",choices:[],answer:-1,explain:"",...q,...bs[q.id]};
+    const cs=b.choices.map((c,i)=>[c,i]).filter(x=>x[0].trim());
+    if(!b.text.trim()&&!cs.length&&!b.explain)return "";
+    return `#${q.num}${b.score?" "+b.score:""}\n${b.text}\n`+cs.map(([c,i])=>`- ${c}${i==b.answer?" *":""}`).join("\n")+(b.explain?`\n해설: ${b.explain}`:"");
+  }).filter(Boolean);
+  if(!out.length)return toast("내보낼 문제가 없어요");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+out.join("\n\n")+"\n"],{type:"text/plain;charset=utf-8"}));
+  a.download=`퀴즈문제_${new Date().toISOString().slice(0,10).replace(/-/g,"")}.txt`;
+  a.click();URL.revokeObjectURL(a.href);toast(out.length+"개 문제를 내보냈어요");
+}
+async function doImport(){
+  const list=parseQ($("#impt").value).filter(Boolean);
+  if(!list.length)return toast("불러올 문제가 없어요. 형식을 확인하세요");
+  const dup=list.filter(x=>Q.some(q=>q.num==x.num)).map(x=>x.num);
+  if(!confirm(`${list.length}개 문제를 불러옵니다.`+(dup.length?`\n이미 있는 ${dup.join(", ")}번은 문제·선택지·해설·정답이 덮어써져요. (사진, 아이콘은 유지)`:"")))return;
+  const b=writeBatch(db);
+  list.forEach(({num,...d})=>{b.set(doc(db,"questions",""+num),{num},{merge:true});b.set(BR(""+num),d,{merge:true})});
+  await b.commit();modal();toast(list.length+"개 문제를 불러왔어요");
+}
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="lp")document.querySelector('[data-a="login"]').click()});
 
 document.addEventListener("click",async e=>{
@@ -114,6 +157,9 @@ document.addEventListener("click",async e=>{
     if(a=="start")return upd({started:true});
     if(a=="stop")return upd({started:false,current:null});
     if(a=="open"){edit=null;return upd({current:id})}
+    if(a=="imp")return impModal();
+    if(a=="exp")return doExport();
+    if(a=="doimp")return doImport();
     if(a=="title"){const v=prompt("대회 제목",S.title);if(v)upd({title:v});return}
     if(a=="reset"){if(confirm("모든 문제를 처음 상태로 되돌리고 대기 화면으로 돌아갈까요? (점수는 유지됩니다)"))upd({solved:{},wrong:{},current:null,started:false});return}
     if(a=="sc"){const T=S.teams.map(x=>({...x}));T[i].score=(+T[i].score||0)+(+t.dataset.d);return upd({teams:T})}
@@ -136,13 +182,13 @@ document.addEventListener("click",async e=>{
     }
     if(a=="award"){const T=S.teams.map(x=>({...x}));T[i].score=(+T[i].score||0)+(+b.score||0);return upd({teams:T})}
     if(a=="resetq")return upd({[`solved.${q.id}`]:false,[`wrong.${q.id}`]:[]});
-    if(a=="editq"){edit={score:b.score,text:b.text,img:b.img,choices:Array.from({length:Math.max(4,b.choices.length)},(_,k)=>b.choices[k]||""),answer:b.answer};return draw(true)}
+    if(a=="editq"){edit={score:b.score,text:b.text,img:b.img,choices:Array.from({length:Math.max(4,b.choices.length)},(_,k)=>b.choices[k]||""),answer:b.answer,explain:b.explain||""};return draw(true)}
     if(a=="cancel"){edit=null;return draw(true)}
     if(a=="rmimg"){edit.img="";return draw(true)}
     if(a=="addch"){edit.choices.push("");return draw(true)}
     if(a=="delch"){edit.choices.splice(i,1);edit.answer=edit.answer==i?-1:edit.answer>i?edit.answer-1:edit.answer;return draw(true)}
     if(a=="saveq"){
-      await setDoc(BR(q.id),{score:+edit.score||0,text:edit.text,img:edit.img,choices:edit.choices,answer:edit.answer});
+      await setDoc(BR(q.id),{score:+edit.score||0,text:edit.text,img:edit.img,choices:edit.choices,answer:edit.answer,explain:edit.explain||""});
       updateDoc(doc(db,"questions",q.id),{score:deleteField(),text:deleteField(),img:deleteField(),choices:deleteField(),answer:deleteField()}).catch(()=>{});
       edit=null;draw(true);toast("저장했어요");
     }
@@ -151,11 +197,12 @@ document.addEventListener("click",async e=>{
 
 document.addEventListener("input",e=>{
   const k=e.target.dataset.e,i=+e.target.dataset.i;
-  if(k=="score"||k=="text")edit[k]=e.target.value;
+  if(k=="score"||k=="text"||k=="explain")edit[k]=e.target.value;
   if(k=="ch")edit.choices[i]=e.target.value;
 });
 document.addEventListener("change",async e=>{
   const el=e.target,k=el.dataset.e,f=el.dataset.f,i=+el.dataset.i;
+  if(el.id=="impf"&&el.files[0])$("#impt").value=await el.files[0].text();
   if(k=="ans")edit.answer=i;
   if(k=="img"&&el.files[0]){edit.img=await rz(el.files[0],700);draw(true)}
   if(el.id=="cf"&&el.files[0]){cd.icon=await rz(el.files[0],160);$("#cp").src=cd.icon;$("#cp").hidden=false}
