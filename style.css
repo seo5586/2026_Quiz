@@ -1,0 +1,66 @@
+:root{--pu:#7a46c9;--pud:#4a2a86;--lav:#ece2fb;--bg:#f8f5fd;--ink:#2a1d47;--ok:#cdeed3;--okb:#3ea45a;--no:#fbd3d3;--nob:#d85a5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",sans-serif;line-height:1.5}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{background:var(--pud);color:#fff;position:sticky;top:env(safe-area-inset-top,0);z-index:5}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;max-width:1000px;margin:auto}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+.logo svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}
+.logo span{display:flex;flex-direction:column;line-height:1.15}
+.logo small{font-size:11px;opacity:.8}
+.logo b{font-family:"Nanum Myeongjo",serif;font-size:22px;font-weight:800}
+.admbar{background:#2a1659;display:flex;gap:8px;align-items:center;justify-content:center;padding:6px;font-size:14px}
+.admbar button{background:#fff2;border:1px solid #fff5;color:#fff;border-radius:6px;padding:3px 10px}
+main{max-width:1000px;margin:auto;padding:20px 16px 40px}
+.hero{font-family:"Nanum Myeongjo",serif;font-weight:800;font-size:clamp(26px,6vw,44px);text-align:center;line-height:1.25;margin:18px 0 26px;color:var(--pud);text-wrap:balance}
+.hero small{display:block;font:500 14px "Noto Sans KR",sans-serif;color:var(--pu);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.cell{position:relative;aspect-ratio:1;border:4px solid var(--pu);background:var(--lav);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;color:var(--pud);transition:background .3s,border-color .3s}
+.cell b{font-family:"Nanum Myeongjo",serif;font-size:34px;position:relative;z-index:1;text-shadow:0 0 6px #fff,0 0 3px #fff}
+.cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.1);opacity:.55}
+.cell[data-a]{cursor:pointer}
+.cell.done{background:#2b2b2b;border-color:#111;color:#999}
+.cell.done b{text-shadow:none;color:#bbb}
+.cell.done img{opacity:.35}
+.cell.add{border-style:dashed;font-size:34px;background:none;color:var(--pu)}
+.ctl{position:absolute;top:2px;right:2px;display:flex;gap:2px;z-index:2}
+.ctl i{font-style:normal;background:#fffd;border-radius:4px;width:22px;height:22px;display:grid;place-items:center;font-size:13px;color:var(--ink)}
+.teams{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:28px}
+.team{background:#fff;border:3px solid var(--pu);border-radius:12px;padding:12px 8px;text-align:center}
+.tn{display:block;font-weight:700;color:var(--pud);width:100%;border:0;background:none;text-align:center}
+.sc{font-family:"Nanum Myeongjo",serif;font-size:clamp(30px,8vw,54px);line-height:1.1;display:flex;justify-content:center;align-items:center;gap:4px}
+.sc input{width:4ch;min-width:60px;font:inherit;text-align:center;border:0;border-bottom:2px solid var(--pu);background:none;max-width:100%}
+.sc button,.qa button,.btn,.box button,.er button,.imgrow button{border:2px solid var(--pu);background:#fff;color:var(--pud);border-radius:8px;padding:4px 12px;font-size:15px}
+.sc button{font-size:16px;padding:2px 8px}
+.qwrap{max-width:720px;margin:auto;text-align:center}
+.pts{display:inline-block;background:var(--pu);color:#fff;font-family:"Nanum Myeongjo",serif;font-size:28px;padding:2px 26px;border-radius:30px;margin:6px 0}
+.qa{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.pri{background:var(--pu)!important;color:#fff!important}
+.qt{font-size:clamp(20px,4.5vw,28px);font-weight:700;margin:22px 0;white-space:pre-wrap;text-wrap:balance}
+.empty{opacity:.4;font-weight:400}
+.qi{max-width:100%;max-height:320px;border-radius:10px;border:3px solid var(--lav)}
+.ch{list-style:none;padding:0;margin:22px 0;display:grid;gap:10px;text-align:left}
+.ch>li>button{width:100%;display:flex;gap:12px;align-items:center;background:var(--lav);border:3px solid var(--pu);border-radius:12px;padding:14px;font-size:clamp(16px,3.8vw,21px);font-weight:500;min-height:58px;transition:background .25s}
+.ch em{font-style:normal;font-weight:900;background:var(--pu);color:#fff;border-radius:50%;width:30px;height:30px;flex:none;display:grid;place-items:center;font-size:15px}
+.ch>li>button.ok{background:var(--ok);border-color:var(--okb)}
+.ch>li>button.no{background:var(--no);border-color:var(--nob)}
+.ch>li>button:not([data-a]){cursor:default}
+.edit label{display:block;text-align:left;font-weight:700;margin:12px 0}
+.edit input:not([type=radio]),.edit textarea,.box input{display:block;width:100%;border:2px solid var(--pu);border-radius:8px;padding:8px;background:#fff;margin-top:4px}
+.er{display:flex;gap:8px;align-items:center}
+.er input[type=radio]{width:22px;height:22px;accent-color:var(--okb);flex:none}
+.imgrow{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.imgrow .btn{display:inline-block;margin:0;font-weight:500}
+.ov{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:20;padding:16px}
+.box{background:#fff;border-radius:14px;padding:20px;width:min(380px,100%);max-height:90vh;overflow:auto}
+.box h3{margin:0 0 8px;color:var(--pud)}
+.box label{display:block;margin:10px 0;font-weight:700}
+.box img{max-width:100%;max-height:120px;filter:grayscale(1)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 18px;border-radius:20px;z-index:30}
+#toast[hidden]{display:none}
+footer{text-align:center;font-size:12px;color:#8a7aa8;padding:16px}
+.adm{background:none;border:0;color:inherit;text-decoration:underline;font-size:12px}
+:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+@media(max-width:480px){.teams{gap:6px}.sc button{display:none}}
