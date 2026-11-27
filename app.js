@@ -1,128 +1,153 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,getDocs,updateDoc,deleteDoc,writeBatch,arrayUnion}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,getDocs,updateDoc,deleteDoc,deleteField,writeBatch,arrayUnion}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const AU="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"; // 관리자 로그인할 때만 불러옴(참가자는 안 받아서 빨라요)
 
-// ▼ Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 config 값으로 교체
-const cfg={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
+// ▼ 1) Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 값을 그대로 붙여넣기
+const cfg={apiKey:"AIzaSyARX2Wmx1xVAMo_teUP5bnNif4xXmNNbfE",authDomain:"quiz-f481c.firebaseapp.com",projectId:"quiz-f481c",appId:"1:125459576322:web:796d3fd3766d94735f591b"};
+// ▼ 2) Authentication > 사용자에 만들어 둔 관리자 이메일 (로그인 창에는 비밀번호만 나옵니다)
+const ADMIN_EMAIL="seo558686@gmail.com";
 
-const app=initializeApp(cfg),db=getFirestore(app),auth=getAuth(app);
-const SR=doc(db,"game","state"),QC=collection(db,"questions");
-const DEF={title:"2026년 00또래 총결산 퀴즈 대회",current:null,solved:{},wrong:{},teams:[1,2,3].map(n=>({name:n+"팀",score:0}))};
+const app=initializeApp(cfg),db=getFirestore(app);
+const SR=doc(db,"game","state"),QC=collection(db,"questions"),BR=id=>doc(db,"qbody",id);
+const DEF={title:"2026년 00또래 총결산 퀴즈 대회",started:false,current:null,solved:{},wrong:{},teams:[1,2,3].map(n=>({name:n+"팀",score:0}))};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const upd=o=>updateDoc(SR,o);
-let S=null,Q=null,adm=false,edit=null,cdraft=null;
-const curQ=()=>S.current&&Q.find(x=>x.id==S.current);
+let S=null,Q=null,B=null,adm=false,edit=null,cd=null,A,auth,AP,qun,bun,bid;
+const curQ=()=>S.current&&Q?.find(x=>x.id==S.current);
+const body=q=>({score:0,text:"",img:"",choices:[],answer:-1,...q,...B});
+const LD='<div class="wait">불러오는 중…</div>';
 
-const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2400)};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)};
 const modal=h=>{$("#modal").innerHTML=h?`<div class="ov"><div class="box">${h}</div></div>`:""};
-const rz=(f,m)=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.8))};i.src=URL.createObjectURL(f)});
+const rz=(f,m)=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.75))};i.src=URL.createObjectURL(f)});
+
+// 설정이 안 바뀐 경우/연결 실패 안내
+if(cfg.apiKey.startsWith("YOUR"))$("#app").innerHTML='<div class="wait">app.js 위쪽의 cfg(Firebase 설정)를 아직 바꾸지 않았어요</div>';
+else setTimeout(()=>{if(!S)$("#app").innerHTML='<div class="wait">연결하지 못했어요. 인터넷과 app.js의 cfg 값을 확인하세요</div>'},10000);
 
 const er=e=>toast("데이터를 불러오지 못했어요: "+e.code);
-onSnapshot(SR,s=>{const p=S;S={...DEF,...s.data()};draw();fx(p,S)},er);
-onSnapshot(QC,s=>{Q=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.num-b.num);draw()},er);
-onAuthStateChanged(auth,async u=>{adm=!!u;if(u)await init();draw(true)});
+const subQ=()=>{qun??=onSnapshot(QC,s=>{Q=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.num-b.num);draw()},er)};
+const subB=()=>{if(S.current==bid)return;bun?.();bid=S.current;B=null;if(bid)bun=onSnapshot(BR(bid),s=>{B=s.data()||{};draw()},er)};
+onSnapshot(SR,s=>{
+  const p=S;S={...DEF,...s.data()};
+  if(S.started||adm)subQ();
+  subB();draw();
+  if(p&&!p.started&&S.started){$("#app .grid")?.classList.add("rev");boom();tone(true)}
+  fx(p,S);
+},er);
+
+const loadAuth=()=>AP??=(async()=>{
+  A=await import(AU);auth=A.getAuth(app);
+  A.onAuthStateChanged(auth,async u=>{adm=!!u;if(u){await init();subQ()}else edit=null;draw(true)});
+})();
+try{if(Object.keys(localStorage).some(k=>k.startsWith("firebase:authUser")))loadAuth()}catch{}
 
 async function init(){
   if(!(await getDoc(SR)).exists())await setDoc(SR,DEF);
   if((await getDocs(QC)).empty){
     const b=writeBatch(db);
-    for(let n=1;n<=25;n++)b.set(doc(db,"questions",""+n),n==1
-      ?{num:1,icon:"",score:100,text:"대한민국의 수도는 어디일까요?",img:"",choices:["부산","서울","인천","대전"],answer:1}
-      :{num:n,icon:"",score:0,text:"",img:"",choices:[],answer:-1});
+    for(let n=1;n<=25;n++)b.set(doc(db,"questions",""+n),{num:n,icon:""});
+    b.set(BR("1"),{score:100,text:"대한민국의 수도는 어디일까요?",img:"",choices:["부산","서울","인천","대전"],answer:1});
     await b.commit();
   }
 }
 
 function draw(force){
-  if(!S||!Q||(edit&&!force))return;
-  $("#adm").innerHTML=adm?`<div class="admbar"><b>관리자 모드</b><button data-a="title">제목 수정</button><button data-a="reset">전체 초기화</button></div>`:"";
+  if(edit&&!force)return;
+  $("#adm").innerHTML=adm?`<div class="admbar"><b>관리자 모드</b>${S?.started?'<button data-a="stop">대기 화면으로</button>':'<button data-a="start">게임 시작</button>'}<button data-a="title">제목 수정</button><button data-a="reset">전체 초기화</button></div>`:"";
   $("#admbtn").textContent=adm?"로그아웃":"관리자";
-  const q=curQ();
-  $("#app").innerHTML=q?qView(q):mView();
+  if(!S)return;
+  const wait=!S.started&&!adm;
+  if(!wait&&!Q)return void($("#app").innerHTML=LD);
+  const q=!wait&&curQ();
+  $("#app").innerHTML=wait?wView():q?(B?qView(q):LD):mView();
 }
 
-const cell=q=>`<div class="cell${S.solved[q.id]?" done":""}" ${adm?`data-a="open" data-id="${q.id}"`:""}><b>${esc(q.num)}</b>${q.icon?`<img src="${q.icon}" alt="">`:`<i class="qm">?</i>`}${adm?`<span class="ctl"><i data-a="editc" data-id="${q.id}">✎</i><i data-a="delq" data-id="${q.id}">✕</i></span>`:""}</div>`;
+const hero=p=>`<div class="hero"><span class="pill">총결산 퀴즈 대회</span><h1>${esc(S.title)}</h1><p>${p}</p></div>`;
+const wView=()=>hero('<span class="blink">곧 시작해요. 잠시만 기다려 주세요</span>');
+const cell=(q,n)=>`<div class="cell${S.solved[q.id]?" done":""}" style="--n:${n}" ${adm?`data-a="open" data-id="${q.id}"`:""}><b>${esc(q.num)}</b>${q.icon?`<img src="${q.icon}" alt="">`:`<i class="qm">?</i>`}${adm?`<span class="ctl"><i data-a="editc" data-id="${q.id}">✎</i><i data-a="delq" data-id="${q.id}">✕</i></span>`:""}</div>`;
 const scores=()=>{const m=Math.max(...S.teams.map(t=>+t.score||0));return `<div class="teams">${S.teams.map((t,i)=>`<div class="team${m>0&&+t.score==m?" lead":""}">`+(adm
   ?`<input class="tn" data-f="name" data-i="${i}" value="${esc(t.name)}"><div class="sc"><button data-a="sc" data-i="${i}" data-d="-10">−</button><input type="number" data-f="score" data-i="${i}" value="${t.score}"><button data-a="sc" data-i="${i}" data-d="10">＋</button></div>`
   :`<span class="tn">${esc(t.name)}</span><b class="sc">${t.score}</b>`)+`</div>`).join("")}</div>`};
-const mView=()=>`<div class="hero"><span class="pill">총결산 퀴즈 대회</span><h1>${esc(S.title)}</h1><p>${adm?"칸을 누르면 모두의 화면에 문제가 열려요":"진행자가 문제를 열면 이 화면에 함께 나와요"}</p></div>
-<div class="board"><div class="grid">${Q.map(cell).join("")}${adm?`<button class="cell add" data-a="addc" aria-label="문제 칸 추가">＋</button>`:""}</div></div>${scores()}`;
+const mView=()=>hero(adm?(S.started?"칸을 누르면 모두의 화면에 문제가 열려요":"지금은 참가자에게 대기 화면이 보여요. 준비가 끝나면 '게임 시작'을 누르세요"):"문제가 열리면 이 화면에 함께 나와요")
++`<div class="board"><div class="grid">${Q.map(cell).join("")}${adm?`<button class="cell add" data-a="addc" aria-label="문제 칸 추가">＋</button>`:""}</div></div>${scores()}`;
 
 function qView(q){
   if(edit)return eView();
-  const w=S.wrong[q.id]||[],sv=S.solved[q.id];
+  const b=body(q),w=S.wrong[q.id]||[],sv=S.solved[q.id];
   return `<div class="qwrap"><div class="strip">${Q.map(x=>`<span class="${x.id==q.id?"on":S.solved[x.id]?"dn":""}" ${adm?`data-a="open" data-id="${x.id}"`:""}>${esc(x.num)}</span>`).join("")}</div>
-<div class="qcard"><span class="pts">${esc(q.score||0)}점</span>
+<div class="qcard"><span class="pts">${esc(b.score||0)}점</span>
 ${adm?`<div class="qa"><button data-a="editq">수정하기</button><button data-a="resetq">이 문제 초기화</button></div>`:""}
-<div class="qt">${esc(q.text)||'<span class="empty">문제가 아직 비어 있어요</span>'}</div>${q.img?`<img class="qi" src="${q.img}" alt="">`:""}</div>
-<ol class="ch">${(q.choices||[]).map((c,i)=>c.trim()?`<li><button data-k="${i}" class="${sv&&i==q.answer?"ok":w.includes(i)?"no":""}" ${adm?`data-a="pick" data-i="${i}"`:""}><em>${i+1}</em>${esc(c)}</button></li>`:"").join("")}</ol>
-${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${q.score||0}</button>`).join("")}</div>`:""}${scores()}</div>`;
+<div class="qt">${esc(b.text)||'<span class="empty">문제가 아직 비어 있어요</span>'}</div>${b.img?`<img class="qi" src="${b.img}" alt="">`:""}</div>
+<ol class="ch">${b.choices.map((c,i)=>c.trim()?`<li><button data-k="${i}" class="${sv&&i==b.answer?"ok":w.includes(i)?"no":""}" ${adm?`data-a="pick" data-i="${i}"`:""}><em>${i+1}</em>${esc(c)}</button></li>`:"").join("")}</ol>
+${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${b.score||0}</button>`).join("")}</div>`:""}${scores()}</div>`;
 }
 
 const eView=()=>`<div class="qwrap edit"><label>문제 점수<input type="number" data-e="score" value="${edit.score}"></label>
 <label>문제<textarea data-e="text" rows="4">${esc(edit.text)}</textarea></label>
 <div class="imgrow">${edit.img?`<img class="qi" src="${edit.img}" alt=""><button data-a="rmimg">사진 삭제</button>`:""}<label class="btn">사진 ${edit.img?"변경":"추가"}<input type="file" accept="image/*" data-e="img" hidden></label></div>
-<p style="text-align:left;margin:14px 0 0;font-weight:700">선택지 <small style="font-weight:400">(왼쪽 라디오 = 정답)</small></p>
+<p style="margin:14px 0 0;font-weight:700">선택지 <small style="font-weight:400">(왼쪽 라디오 = 정답)</small></p>
 <ol class="ch">${edit.choices.map((c,i)=>`<li class="er"><input type="radio" name="ans" data-e="ans" data-i="${i}" ${edit.answer==i?"checked":""} aria-label="정답"><input data-e="ch" data-i="${i}" value="${esc(c)}" placeholder="선택지 ${i+1}"><button class="x" data-a="delch" data-i="${i}" aria-label="삭제">✕</button></li>`).join("")}</ol>
 <div class="qa"><button data-a="addch">선택지 추가</button><button class="pri" data-a="saveq">저장</button><button data-a="cancel">취소</button></div></div>`;
 
 function cellModal(id){
   const q=id&&Q.find(x=>x.id==id);
-  cdraft={id,icon:q?.icon||""};
+  cd={id,icon:q?.icon||""};
   modal(`<h3>${id?"문제 칸 수정":"문제 칸 추가"}</h3>
 <label>문제 번호<input id="cn" type="number" value="${q?q.num:(Q.at(-1)?.num||0)+1}" ${id?"disabled":""}></label>
-<div><img id="cp" alt="" ${cdraft.icon?`src="${cdraft.icon}"`:"hidden"}></div>
+<div><img id="cp" alt="" ${cd.icon?`src="${cd.icon}"`:"hidden"}></div>
 <label>아이콘/사진<input id="cf" type="file" accept="image/*"></label>
 <div class="qa"><button data-a="rmicon">아이콘 제거</button><button class="pri" data-a="savec">저장</button><button data-a="close">닫기</button></div>`);
 }
-
-function loginModal(){
-  modal(`<h3>관리자 로그인</h3><label>이메일<input id="le" type="email" autocomplete="username"></label><label>비밀번호<input id="lp" type="password" autocomplete="current-password"></label>
-<div class="qa"><button class="pri" data-a="login">로그인</button><button data-a="close">닫기</button></div>`);
-}
+const loginModal=()=>{modal(`<h3>관리자 로그인</h3><label>비밀번호<input id="lp" type="password" autocomplete="current-password"></label><div class="qa"><button class="pri" data-a="login">입장</button><button data-a="close">닫기</button></div>`);$("#lp").focus()};
+document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="lp")document.querySelector('[data-a="login"]').click()});
 
 document.addEventListener("click",async e=>{
   if(e.target.closest(".logo")){e.preventDefault();if(adm&&S?.current){edit=null;upd({current:null})}return}
   const t=e.target.closest("[data-a]");if(!t)return;
   const a=t.dataset.a,id=t.dataset.id,i=+t.dataset.i;
   try{
-    if(a=="adm")return adm?signOut(auth):loginModal();
     if(a=="close")return modal();
-    if(a=="login"){await signInWithEmailAndPassword(auth,$("#le").value,$("#lp").value);return modal()}
+    if(a=="adm"){if(adm)return A.signOut(auth);return loginModal()}
+    if(a=="login"){await loadAuth();await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,$("#lp").value);return modal()}
     if(!adm)return;
-    if(a=="open")return upd({current:id});
+    if(a=="start")return upd({started:true});
+    if(a=="stop")return upd({started:false,current:null});
+    if(a=="open"){edit=null;return upd({current:id})}
     if(a=="title"){const v=prompt("대회 제목",S.title);if(v)upd({title:v});return}
-    if(a=="reset"){if(confirm("모든 문제를 처음 상태로 되돌릴까요? (점수는 유지됩니다)"))upd({solved:{},wrong:{},current:null});return}
+    if(a=="reset"){if(confirm("모든 문제를 처음 상태로 되돌리고 대기 화면으로 돌아갈까요? (점수는 유지됩니다)"))upd({solved:{},wrong:{},current:null,started:false});return}
     if(a=="sc"){const T=S.teams.map(x=>({...x}));T[i].score=(+T[i].score||0)+(+t.dataset.d);return upd({teams:T})}
     if(a=="addc")return cellModal();
     if(a=="editc")return cellModal(id);
-    if(a=="rmicon"){cdraft.icon="";$("#cp").hidden=true;return}
+    if(a=="rmicon"){cd.icon="";$("#cp").hidden=true;return}
     if(a=="savec"){
       const num=+$("#cn").value;if(!num)return toast("문제 번호를 입력하세요");
-      if(!cdraft.id&&Q.some(x=>x.num==num))return toast("이미 있는 번호예요");
-      await setDoc(doc(db,"questions",""+num),cdraft.id?{icon:cdraft.icon}:{num,icon:cdraft.icon,score:0,text:"",img:"",choices:["","","",""],answer:-1},{merge:true});
+      if(!cd.id&&Q.some(x=>x.num==num))return toast("이미 있는 번호예요");
+      await setDoc(doc(db,"questions",""+num),cd.id?{icon:cd.icon}:{num,icon:cd.icon},{merge:true});
       return modal();
     }
-    if(a=="delq"){if(confirm(Q.find(x=>x.id==id).num+"번 문제 칸을 삭제할까요?"))deleteDoc(doc(db,"questions",id));return}
+    if(a=="delq"){if(confirm(Q.find(x=>x.id==id).num+"번 문제 칸을 삭제할까요?")){deleteDoc(doc(db,"questions",id));deleteDoc(BR(id))}return}
     const q=S&&curQ();if(!q)return;
+    const b=body(q);
     if(a=="pick"){
       if(S.solved[q.id]||(S.wrong[q.id]||[]).includes(i))return;
-      if(q.answer<0)return toast("정답이 지정되지 않았어요. 수정하기에서 정답을 체크하세요");
-      return i==q.answer?upd({[`solved.${q.id}`]:true}):upd({[`wrong.${q.id}`]:arrayUnion(i)});
+      if(b.answer<0)return toast("정답이 지정되지 않았어요. 수정하기에서 정답을 체크하세요");
+      return i==b.answer?upd({[`solved.${q.id}`]:true}):upd({[`wrong.${q.id}`]:arrayUnion(i)});
     }
-    if(a=="award"){const T=S.teams.map(x=>({...x}));T[i].score=(+T[i].score||0)+(+q.score||0);return upd({teams:T})}
+    if(a=="award"){const T=S.teams.map(x=>({...x}));T[i].score=(+T[i].score||0)+(+b.score||0);return upd({teams:T})}
     if(a=="resetq")return upd({[`solved.${q.id}`]:false,[`wrong.${q.id}`]:[]});
-    if(a=="editq"){edit={score:q.score||0,text:q.text||"",img:q.img||"",choices:Array.from({length:Math.max(4,(q.choices||[]).length)},(_,k)=>(q.choices||[])[k]||""),answer:q.answer??-1};return draw(true)}
+    if(a=="editq"){edit={score:b.score,text:b.text,img:b.img,choices:Array.from({length:Math.max(4,b.choices.length)},(_,k)=>b.choices[k]||""),answer:b.answer};return draw(true)}
     if(a=="cancel"){edit=null;return draw(true)}
     if(a=="rmimg"){edit.img="";return draw(true)}
     if(a=="addch"){edit.choices.push("");return draw(true)}
     if(a=="delch"){edit.choices.splice(i,1);edit.answer=edit.answer==i?-1:edit.answer>i?edit.answer-1:edit.answer;return draw(true)}
     if(a=="saveq"){
-      await updateDoc(doc(db,"questions",q.id),{score:+edit.score||0,text:edit.text,img:edit.img,choices:edit.choices,answer:edit.answer});
+      await setDoc(BR(q.id),{score:+edit.score||0,text:edit.text,img:edit.img,choices:edit.choices,answer:edit.answer});
+      updateDoc(doc(db,"questions",q.id),{score:deleteField(),text:deleteField(),img:deleteField(),choices:deleteField(),answer:deleteField()}).catch(()=>{});
       edit=null;draw(true);toast("저장했어요");
     }
-  }catch(err){toast(err.code=="auth/invalid-credential"?"이메일 또는 비밀번호가 맞지 않아요":"오류: "+(err.code||err.message))}
+  }catch(err){const c=err.code||"";toast(/invalid-credential|wrong-password/.test(c)?"비밀번호가 맞지 않아요":/api-key/.test(c)?"app.js의 apiKey가 올바르지 않아요":"오류: "+(c||err.message))}
 });
 
 document.addEventListener("input",e=>{
@@ -130,27 +155,25 @@ document.addEventListener("input",e=>{
   if(k=="score"||k=="text")edit[k]=e.target.value;
   if(k=="ch")edit.choices[i]=e.target.value;
 });
-
 document.addEventListener("change",async e=>{
   const el=e.target,k=el.dataset.e,f=el.dataset.f,i=+el.dataset.i;
   if(k=="ans")edit.answer=i;
-  if(k=="img"&&el.files[0]){edit.img=await rz(el.files[0],900);draw(true)}
-  if(el.id=="cf"&&el.files[0]){cdraft.icon=await rz(el.files[0],240);$("#cp").src=cdraft.icon;$("#cp").hidden=false}
+  if(k=="img"&&el.files[0]){edit.img=await rz(el.files[0],700);draw(true)}
+  if(el.id=="cf"&&el.files[0]){cd.icon=await rz(el.files[0],120);$("#cp").src=cd.icon;$("#cp").hidden=false}
   if(f&&adm){const T=S.teams.map(x=>({...x}));T[i][f]=f=="score"?+el.value||0:el.value;upd({teams:T})}
 });
 
-// ── 효과: 정답/오답 연출 (상태 변화를 감지하므로 참가자 화면에서도 똑같이 실행됨)
+// ── 효과 (상태 변화를 감지하므로 참가자 화면에서도 똑같이 실행)
 let ac;addEventListener("pointerdown",()=>{ac??=new AudioContext;ac.resume()});
-const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 function fx(p,n){
-  const id=n.current;if(!p||!id||p.current!=id)return;
-  const bt=i=>document.querySelector(`.ch button[data-k="${i}"]`),q=curQ();
-  if(n.solved[id]&&!p.solved[id]){bt(q.answer)?.classList.add("pop");stamp(true);boom();tone(true)}
+  const id=n.current;if(!p||!id||p.current!=id||!Q)return;
+  const bt=i=>document.querySelector(`.ch button[data-k="${i}"]`),q=curQ();if(!q)return;
+  if(n.solved[id]&&!p.solved[id]){bt(body(q).answer)?.classList.add("pop");stamp(true);boom();tone(true)}
   else{const a=p.wrong[id]||[],b=n.wrong[id]||[],i=b.find(x=>!a.includes(x));if(i!=null){bt(i)?.classList.add("hit");stamp(false);tone(false)}}
 }
 function stamp(ok){const d=document.createElement("div");d.className="stamp "+(ok?"ok":"no");d.textContent=ok?"정답!":"땡!";document.body.append(d);setTimeout(()=>d.remove(),1600)}
 function boom(){
-  if(still())return;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   const c=document.createElement("canvas");c.className="fxc";c.width=innerWidth;c.height=innerHeight;document.body.append(c);
   const g=c.getContext("2d"),col=["#6f55a8","#5d7a2e","#c4566a","#f5b400","#a58ee0"];
   const P=Array.from({length:160},(_,i)=>({x:i%2?innerWidth:0,y:innerHeight*.75,vx:(i%2?-1:1)*(4+Math.random()*10),vy:-8-Math.random()*14,s:6+Math.random()*7,r:Math.random()*6,c:col[Math.random()*5|0]}));

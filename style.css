@@ -3,7 +3,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 @media (prefers-color-scheme:dark){:root{--bg:#17142a;--card:#221e3b;--ink:#efecfa;--mut:#aaa3c6;--line:#3a3460;--pu:#a58ee0;--lil:#322a55;--sg:#2b3326;--sgd:#b4cf82;--rose:#e57a8c;--bb:#a58ee0;--bf:#17142a;--ok:#2b3a22;--no:#4a2230;color-scheme:dark}}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',system-ui,sans-serif;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -28,7 +28,7 @@ main{max-width:1040px;margin:auto;padding:28px 24px 64px}
 .cell[data-a]:hover{transform:translateY(-3px) rotate(-1deg)}
 .cell b{position:absolute;top:6px;left:6px;z-index:1;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:var(--pu);color:var(--bf);font-size:13px;display:grid;place-items:center}
 .cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.1);opacity:.75}
-.qm{font:800 40px 'Nanum Myeongjo',serif;font-style:normal;opacity:.25}
+.qm{font:800 40px Georgia,"Noto Serif KR",Batang,serif;font-style:normal;opacity:.25}
 .cell.done{background:#2b2b2b;border-color:#111;box-shadow:none}
 .cell.done b{background:#555;color:#ddd}.cell.done img{opacity:.35}.cell.done .qm{color:#999}
 .cell.add{border-style:dashed;background:none;font-size:34px}
@@ -37,9 +37,9 @@ main{max-width:1040px;margin:auto;padding:28px 24px 64px}
 .teams{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
 .team{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;transition:background .4s}
 .team.lead{background:var(--sg);border-color:var(--sgd)}
-.team.lead::after{content:"1등";position:absolute;top:-10px;right:10px;background:var(--sgd);color:var(--bf);font:italic 800 12px 'Nanum Myeongjo',serif;padding:0 10px;border-radius:4px;transform:rotate(4deg)}
+.team.lead::after{content:"1등";position:absolute;top:-10px;right:10px;background:var(--sgd);color:var(--bf);font:italic 800 12px Georgia,"Noto Serif KR",Batang,serif;padding:0 10px;border-radius:4px;transform:rotate(4deg)}
 .tn{display:block;font-weight:700;color:var(--pu);width:100%;border:0;background:none;text-align:center}
-.sc{font:800 clamp(30px,8vw,52px)/1.1 'Nanum Myeongjo',serif;display:flex;justify-content:center;align-items:center;gap:4px}
+.sc{font:800 clamp(30px,8vw,52px)/1.1 Georgia,"Noto Serif KR",Batang,serif;display:flex;justify-content:center;align-items:center;gap:4px}
 .sc input{width:4ch;min-width:60px;font:inherit;text-align:center;border:0;border-bottom:2px solid var(--pu);background:none;max-width:100%}
 .sc button,.qa button,.btn,.box button,.imgrow button,.award button{border:1.5px solid var(--line);background:var(--card);color:var(--pu);border-radius:10px;padding:4px 14px;font-size:15px;font-weight:700}
 .sc button{font-size:16px;padding:2px 8px}
@@ -48,7 +48,7 @@ main{max-width:1040px;margin:auto;padding:28px 24px 64px}
 .strip span{flex:none;min-width:28px;height:28px;display:grid;place-items:center;border-radius:7px;background:var(--lil);border:1.5px solid var(--pu);color:var(--pu);font-size:13px;font-weight:700}
 .strip span[data-a]{cursor:pointer}.strip .dn{background:#2b2b2b;border-color:#111;color:#aaa}.strip .on{background:var(--pu);color:var(--bf);transform:scale(1.15)}
 .qcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 22px;box-shadow:0 18px 40px #6f55a822;text-align:center}
-.pts{display:inline-block;background:var(--sg);color:var(--sgd);font:italic 800 20px 'Nanum Myeongjo',serif;padding:2px 18px;border-radius:6px;transform:rotate(-3deg)}
+.pts{display:inline-block;background:var(--sg);color:var(--sgd);font:italic 800 20px Georgia,"Noto Serif KR",Batang,serif;padding:2px 18px;border-radius:6px;transform:rotate(-3deg)}
 .qa{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 0}
 .pri{background:var(--bb)!important;color:var(--bf)!important;border-color:var(--bb)!important}
 .qt{font-size:clamp(20px,4.5vw,28px);font-weight:700;margin:16px 0;white-space:pre-wrap;text-wrap:balance;line-height:1.5}
@@ -66,7 +66,7 @@ main{max-width:1040px;margin:auto;padding:28px 24px 64px}
 .hit{animation:shake .5s}.pop{animation:pop .8s}
 @keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
 @keyframes pop{30%{transform:scale(1.08);box-shadow:0 0 0 14px #5d7a2e40}}
-.stamp{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;z-index:50;pointer-events:none;font:italic 800 clamp(64px,18vw,140px)/1.2 'Nanum Myeongjo',serif;padding:0 .3em;border-radius:14px;border:.05em solid currentColor;animation:st 1.5s both}
+.stamp{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;z-index:50;pointer-events:none;font:italic 800 clamp(64px,18vw,140px)/1.2 Georgia,"Noto Serif KR",Batang,serif;padding:0 .3em;border-radius:14px;border:.05em solid currentColor;animation:st 1.5s both}
 .stamp.ok{color:var(--sgd);background:var(--sg)}.stamp.no{color:var(--rose);background:var(--no)}
 @keyframes st{0%{transform:scale(3) rotate(-14deg);opacity:0}18%,80%{transform:scale(1) rotate(-6deg);opacity:1}100%{transform:scale(1.1) rotate(-6deg);opacity:0}}
 .fxc{position:fixed;inset:0;pointer-events:none;z-index:49}
@@ -88,3 +88,8 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:20px}
 .adm{background:none;border:0;color:inherit;text-decoration:underline;font-size:13px}
 @media (max-width:600px){.ch{grid-template-columns:1fr}.teams{gap:8px}.sc button{display:none}main{padding:20px 14px 48px}.board{padding:14px}}
 @media (prefers-reduced-motion:reduce){.hit,.pop{animation:none}}
+.wait{text-align:center;color:var(--mut);padding:90px 0;font-weight:700}
+.blink{animation:bk 1.4s ease infinite}@keyframes bk{50%{opacity:.3}}
+.rev .cell{animation:cin .5s both;animation-delay:calc(var(--n)*35ms)}
+@keyframes cin{from{opacity:0;transform:scale(.4) rotate(-12deg)}}
+@media (prefers-reduced-motion:reduce){.blink,.rev .cell{animation:none}}
