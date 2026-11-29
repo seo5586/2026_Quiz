@@ -92,3 +92,5 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:20px}
 .exp{background:#fff;border-radius:24px;padding:18px 22px;margin:0 0 22px;box-shadow:0 5px 0 var(--lav2);white-space:pre-wrap;overflow-wrap:anywhere}
 .exp b{display:block;color:var(--pu);font:18px var(--jua);margin-bottom:4px}
 .box small{display:block;color:var(--mut);margin:6px 0}
+.mine{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;background:#fff;border-radius:22px;padding:16px 22px;margin-top:26px;box-shadow:0 5px 0 var(--lav2);text-align:center}
+.mine .qa{margin:0}.sc small{font-size:18px;color:var(--mut)}

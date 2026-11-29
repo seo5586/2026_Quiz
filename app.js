@@ -13,9 +13,42 @@ const DEF={title:"2026년 00또래 총결산 퀴즈 대회",started:false,curren
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const upd=o=>updateDoc(SR,o);
-let S=null,Q=null,B=null,adm=false,edit=null,cd=null,A,auth,AP,qun,bun,bid;
-const curQ=()=>S.current&&Q?.find(x=>x.id==S.current);
-const body=q=>({score:0,text:"",img:"",choices:[],answer:-1,explain:"",...q,...B});
+let S=null,Q=null,B=null,adm=false,edit=null,cd=null,A,auth,AP,qun,bun,bid,C,BA=null,BAP=null;
+// ── 혼자 풀기: 이 기기(localStorage)에만 저장되고 서버/다른 참가자와 무관
+const SK="quizSolo";let me=null;try{me=JSON.parse(localStorage[SK])}catch{}
+const save=()=>{try{localStorage[SK]=JSON.stringify(me)}catch{}};
+const solo=()=>!adm&&!!me?.on;
+const cid=()=>solo()?me.current:S.current;
+const curQ=()=>cid()&&Q?.find(x=>x.id==cid());
+const body=q=>({score:0,text:"",img:"",choices:[],answer:-1,explain:"",...q,...(solo()?BA?.[q.id]:B)});
+const QL=()=>solo()&&BA?Q.filter(q=>{const b=BA[q.id];return b?.choices?.some(c=>c.trim())&&b.answer>=0&&b.choices[b.answer]?.trim()}):Q;
+const val=(b,w)=>Math.max(Math.min(5,b.score),Math.ceil(b.score/2**w.length)); // 틀릴 때마다 절반(올림), 최소 5점
+const mx=()=>QL().reduce((t,q)=>t+(+body(q).score||0),0);
+const loadBA=()=>BAP??=getDocs(collection(db,"qbody")).then(s=>{BA={};s.forEach(d=>BA[d.id]=d.data());draw(true)},er);
+async function soloOn(){me??={solved:{},wrong:{},score:0};me.on=true;me.current=null;save();subQ();BA=null;BAP=null;draw(true);loadBA()}
+function ping(i,c){document.querySelector(`.ch button[data-k="${i}"]`)?.classList.add(c)}
+function soloAct(a,id,i){
+  const go=()=>{save();draw(true);scrollTo(0,0)};
+  if(a=="open"){me.current=id;go();return true}
+  if(a=="back"){me.current=null;go();return true}
+  if(a=="next"){const L=QL(),k=L.findIndex(x=>x.id==me.current);me.current=[...L.slice(k+1),...L.slice(0,k)].find(x=>!me.solved[x.id])?.id??null;go();return true}
+  if(a=="sexit"){me.on=false;save();draw(true);return true}
+  if(a=="sreset"){if(confirm("지금까지의 기록을 지우고 처음부터 다시 풀까요?")){me={on:true,current:null,solved:{},wrong:{},score:0};go()}return true}
+  if(a=="share"){shareScore();return true}
+  if(a=="pick"){
+    const q=curQ(),b=body(q),w=me.wrong[q.id]||[];
+    if(me.solved[q.id]||w.includes(i))return true;
+    const ok=i==b.answer;
+    if(ok){me.solved[q.id]=1;me.score+=val(b,w)}else me.wrong[q.id]=[...w,i];
+    save();draw(true);ping(i,ok?"pop":"hit");stamp(ok);if(ok)boom();tone(ok);return true;
+  }
+  return false;
+}
+async function shareScore(){
+  const text=`${S.title}\n혼자 풀기 결과: ${me.score} / ${mx()}점!\n`,url=location.href.split("#")[0];
+  try{if(navigator.share)await navigator.share({title:S.title,text,url});else{await navigator.clipboard.writeText(text+url);toast("점수를 복사했어요. 카카오톡에 붙여넣으세요")}}
+  catch(e){if(e.name!="AbortError")toast("공유하지 못했어요")}
+}
 const LD='<div class="wait">불러오는 중…</div>';
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)};
@@ -31,10 +64,9 @@ const subQ=()=>{qun??=onSnapshot(QC,s=>{Q=s.docs.map(d=>({id:d.id,...d.data()}))
 const subB=()=>{if(S.current==bid)return;bun?.();bid=S.current;B=null;if(bid)bun=onSnapshot(BR(bid),s=>{B=s.data()||{};draw()},er)};
 onSnapshot(SR,s=>{
   const p=S;S={...DEF,...s.data()};
-  if(S.started||adm)subQ();
+  if(S.started||adm||solo()){subQ();if(solo())loadBA()}
   subB();draw();
-  if(p&&!p.started&&S.started){$("#app .grid")?.classList.add("rev");boom();tone(true)}
-  fx(p,S);
+  if(!solo()){if(p&&!p.started&&S.started){$("#app .grid")?.classList.add("rev");boom();tone(true)}fx(p,S)}
 },er);
 
 const loadAuth=()=>AP??=(async()=>{
@@ -55,32 +87,34 @@ async function init(){
 
 function draw(force){
   if(edit&&!force)return;
-  $("#adm").innerHTML=adm?`<div class="admbar"><b>관리자 모드</b>${S?.started?'<button data-a="stop">대기 화면으로</button>':'<button data-a="start">게임 시작</button>'}<button data-a="imp">문제 일괄 입력</button><button data-a="exp">문제 내보내기</button><button data-a="title">제목 수정</button><button data-a="reset">전체 초기화</button></div>`:"";
+  $("#adm").innerHTML=adm?`<div class="admbar"><b>관리자 모드</b>${S?.started?'<button data-a="stop">대기 화면으로</button>':'<button data-a="start">게임 시작</button>'}<button data-a="imp">문제 일괄 입력</button><button data-a="exp">문제 내보내기</button><button data-a="title">제목 수정</button><button data-a="reset">전체 초기화</button></div>`:solo()?'<div class="admbar"><b>혼자 풀기</b><button data-a="sreset">처음부터 다시</button><button data-a="sexit">나가기</button></div>':"";
   $("#admbtn").textContent=adm?"로그아웃":"관리자";
   if(!S)return;
-  const wait=!S.started&&!adm;
-  if(!wait&&!Q)return void($("#app").innerHTML=LD);
+  C=solo()?me:S;const wait=!S.started&&!adm&&!solo();
+  if(!wait&&(!Q||(solo()&&!BA)))return void($("#app").innerHTML=LD);
   const q=!wait&&curQ();
-  $("#app").innerHTML=wait?wView():q?(B?qView(q):LD):mView();
+  $("#app").innerHTML=wait?wView():q?((solo()?BA:B)?qView(q):LD):mView();
 }
 
 const hero=p=>`<div class="hero"><span class="pill">총결산 퀴즈 대회</span><h1>${esc(S.title)}</h1><p>${p}</p></div>`;
-const wView=()=>hero('<span class="blink">곧 시작해요. 잠시만 기다려 주세요</span>');
-const cell=(q,n)=>`<div class="cell${S.solved[q.id]?" done":""}" style="--n:${n}" ${adm?`data-a="open" data-id="${q.id}"`:""}><b>${esc(q.num)}</b>${q.icon?`<img src="${q.icon}" alt="">`:`<i class="qm">?</i>`}${adm?`<span class="ctl"><i data-a="editc" data-id="${q.id}">✎</i><i data-a="delq" data-id="${q.id}">✕</i></span>`:""}</div>`;
+const wView=()=>hero('<span class="blink">곧 시작해요. 잠시만 기다려 주세요</span>')+'<div class="qa"><button class="pri" data-a="solo">혼자 풀기</button></div>';
+const cell=(q,n)=>`<div class="cell${C.solved[q.id]?" done":""}" style="--n:${n}" ${adm||solo()?`data-a="open" data-id="${q.id}"`:""}><b>${esc(q.num)}</b>${q.icon?`<img src="${q.icon}" alt="">`:`<i class="qm">?</i>`}${adm?`<span class="ctl"><i data-a="editc" data-id="${q.id}">✎</i><i data-a="delq" data-id="${q.id}">✕</i></span>`:""}</div>`;
 const scores=()=>{const m=Math.max(...S.teams.map(t=>+t.score||0));return `<div class="teams">${S.teams.map((t,i)=>`<div class="team${m>0&&+t.score==m?" lead":""}">`+(adm
   ?`<input class="tn" data-f="name" data-i="${i}" value="${esc(t.name)}"><div class="sc"><button data-a="sc" data-i="${i}" data-d="-10">−</button><input type="number" data-f="score" data-i="${i}" value="${t.score}"><button data-a="sc" data-i="${i}" data-d="10">＋</button></div>`
   :`<span class="tn">${esc(t.name)}</span><b class="sc">${t.score}</b>`)+`</div>`).join("")}</div>`};
-const mView=()=>hero(adm?(S.started?"칸을 누르면 모두의 화면에 문제가 열려요":"지금은 참가자에게 대기 화면이 보여요. 준비가 끝나면 '게임 시작'을 누르세요"):"문제가 열리면 이 화면에 함께 나와요")
-+`<div class="board"><div class="grid">${Q.map(cell).join("")}${adm?`<button class="cell add" data-a="addc" aria-label="문제 칸 추가">＋</button>`:""}</div></div>${scores()}`;
+const mView=()=>hero(solo()?"칸을 눌러 문제를 풀어보세요. 한 번 틀릴 때마다 점수가 절반이 돼요":adm?(S.started?"칸을 누르면 모두의 화면에 문제가 열려요":"지금은 참가자에게 대기 화면이 보여요. 준비가 끝나면 '게임 시작'을 누르세요"):"문제가 열리면 이 화면에 함께 나와요")
++`<div class="board"><div class="grid">${QL().map(cell).join("")}${adm?`<button class="cell add" data-a="addc" aria-label="문제 칸 추가">＋</button>`:""}</div></div>${solo()?mine():scores()}`;
 
+const mine=()=>{const L=QL(),dn=L.length&&L.every(q=>me.solved[q.id]);
+  return `<div class="mine"><div><span class="tn">내 점수</span><b class="sc">${me.score}<small> / ${mx()}</small></b></div>${dn?`<div class="qa"><button class="pri" data-a="share">점수 공유하기</button></div>`:`<span class="tn">${L.filter(q=>me.solved[q.id]).length} / ${L.length} 문제 완료</span>`}</div>`};
 function qView(q){
   if(edit)return eView();
-  const b=body(q),w=S.wrong[q.id]||[],sv=S.solved[q.id],L=b.text.length;
-  return `<div class="qwrap"><div class="qcard"><span class="pts">${esc(b.score||0)}점</span>
+  const b=body(q),w=C.wrong[q.id]||[],sv=C.solved[q.id],L=b.text.length;
+  return `<div class="qwrap"><div class="qcard"><span class="pts">${solo()?val(b,w):esc(b.score||0)}점</span>
 ${adm?`<div class="qa"><button data-a="editq">수정하기</button><button data-a="resetq">이 문제 초기화</button></div>`:""}
 <div class="qt${L>140?" s3":L>60?" s2":""}">${esc(b.text)||'<span class="empty">문제가 아직 비어 있어요</span>'}</div>${b.img?`<img class="qi" src="${b.img}" alt="">`:""}</div>
-<ol class="ch">${b.choices.map((c,i)=>c.trim()?`<li><button data-k="${i}" class="${sv&&i==b.answer?"ok":w.includes(i)?"no":""}" ${adm?`data-a="pick" data-i="${i}"`:""}><em>${i+1}</em>${esc(c)}</button></li>`:"").join("")}</ol>
-${sv&&b.explain?`<div class="exp"><b>해설</b>${esc(b.explain)}</div>`:""}${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${b.score||0}</button>`).join("")}</div>`:""}</div>`;
+<ol class="ch">${b.choices.map((c,i)=>c.trim()?`<li><button data-k="${i}" class="${sv&&i==b.answer?"ok":w.includes(i)?"no":""}" ${adm||solo()?`data-a="pick" data-i="${i}"`:""}><em>${i+1}</em>${esc(c)}</button></li>`:"").join("")}</ol>
+${sv&&b.explain?`<div class="exp"><b>해설</b>${esc(b.explain)}</div>`:""}${solo()?`<div class="qa"><button data-a="back">목록으로</button>${sv?'<button class="pri" data-a="next">다음 문제 →</button>':""}</div>`:""}${adm&&sv?`<div class="award"><span>점수 주기</span>${S.teams.map((t,i)=>`<button data-a="award" data-i="${i}">${esc(t.name)} +${b.score||0}</button>`).join("")}</div>`:""}</div>`;
 }
 
 const eView=()=>`<div class="qwrap edit"><label>문제 점수<input type="number" data-e="score" value="${edit.score}"></label>
@@ -146,10 +180,12 @@ async function doImport(){
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="lp")document.querySelector('[data-a="login"]').click()});
 
 document.addEventListener("click",async e=>{
-  if(e.target.closest(".logo")){e.preventDefault();if(adm&&S?.current){edit=null;upd({current:null})}return}
+  if(e.target.closest(".logo")){e.preventDefault();if(solo()&&me.current){me.current=null;save();draw(true)}if(adm&&S?.current){edit=null;upd({current:null})}return}
   const t=e.target.closest("[data-a]");if(!t)return;
   const a=t.dataset.a,id=t.dataset.id,i=+t.dataset.i;
   try{
+    if(a=="solo")return soloOn();
+    if(solo()&&await soloAct(a,id,i))return;
     if(a=="close")return modal();
     if(a=="adm"){if(adm)return A.signOut(auth);return loginModal()}
     if(a=="login"){await loadAuth();await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,$("#lp").value);return modal()}
